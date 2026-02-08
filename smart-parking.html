@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Parking System</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+
+  body {
+    background: linear-gradient(135deg, #e0f2fe, #f8fafc);
+    margin: 0;
+    padding: 30px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .card {
+    background: white;
+    padding: 20px;
+    border-radius: 14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+
+  label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  select, input, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+  }
+
+  button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+  }
+
+  .slot {
+    background: #22c55e;
+    color: white;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .slot.busy {
+    background: #ef4444;
+    cursor: not-allowed;
+  }
+
+  .slot small {
+    display: block;
+    font-size: 11px;
+    margin-top: 5px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>🚗 Smart Parking Reservation</h1>
+
+<div class="container">
+
+  <!-- LEFT -->
+  <div class="card">
+    <label>Parking Area</label>
+    <select id="area">
+      <option value="">-- Select Area --</option>
+      <option>Shopping Mall</option>
+      <option>City Center</option>
+    </select>
+
+    <label style="margin-top:20px;">Select Slot</label>
+    <div class="slots" id="slots"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="card">
+    <h3>Booking Details</h3>
+
+    <p><b>Area:</b> <span id="dArea">—</span></p>
+    <p><b>Slot:</b> <span id="dSlot">—</span></p>
+    <p><b>Start Time:</b> <span id="dStart">—</span></p>
+
+    <label>How many hours?</label>
+    <input type="number" id="hours" min="1">
+
+    <p><b>End Time:</b> <span id="dEnd">—</span></p>
+
+    <button onclick="confirmBooking()">Confirm Booking</button>
+  </div>
+
+</div>
+
+<script>
+  const slotsDiv = document.getElementById("slots");
+  let selectedSlot = null;
+  let startTime = null;
+
+  // BOOKINGS STORED HERE
+  let bookings = [];
+
+  // CREATE 20 SLOTS
+  ["A","B","C","D"].forEach(row => {
+    for (let i = 1; i <= 5; i++) {
+      const id = row + i;
+      const div = document.createElement("div");
+      div.className = "slot";
+      div.dataset.slot = id;
+      div.innerHTML = id + "<small></small>";
+      div.onclick = () => selectSlot(div);
+      slotsDiv.appendChild(div);
+    }
+  });
+
+  // AREA CHANGE
+  document.getElementById("area").addEventListener("change", e => {
+    document.getElementById("dArea").innerText = e.target.value || "—";
+  });
+
+  // SLOT SELECT
+  function selectSlot(div) {
+    if (div.classList.contains("busy")) return;
+
+    selectedSlot = div.dataset.slot;
+    startTime = Date.now();
+
+    document.getElementById("dSlot").innerText = selectedSlot;
+    document.getElementById("dStart").innerText =
+      new Date(startTime).toLocaleString();
+
+    document.getElementById("hours").value = "";
+    document.getElementById("dEnd").innerText = "—";
+  }
+
+  // HOURS INPUT
+  document.getElementById("hours").addEventListener("input", () => {
+    if (!startTime) return;
+
+    const hrs = Number(hours.value);
+    if (!hrs) return;
+
+    const end = startTime + hrs * 60 * 60 * 1000;
+    document.getElementById("dEnd").innerText =
+      new Date(end).toLocaleString();
+  });
+
+  // CONFIRM BOOKING (🔥 THIS WORKS)
+  function confirmBooking() {
+    const area = document.getElementById("area").value;
+    const hrs = Number(hours.value);
+
+    if (!area || !selectedSlot || !hrs || !startTime) {
+      alert("Please select area, slot, and hours");
+      return;
+    }
+
+    const endTime = startTime + hrs * 60 * 60 * 1000;
+
+    bookings.push({
+      slot: selectedSlot,
+      endTime: endTime
+    });
+
+    alert(
+      "✅ Booking Confirmed\n\n" +
+      "Slot: " + selectedSlot +
+      "\nFree at: " + new Date(endTime).toLocaleTimeString()
+    );
+
+    selectedSlot = null;
+    startTime = null;
+
+    updateSlots();
+  }
+
+  // BLOCK + AUTO FREE
+  function updateSlots() {
+    const now = Date.now();
+
+    bookings = bookings.filter(b => now < b.endTime);
+
+    document.querySelectorAll(".slot").forEach(div => {
+      const booking = bookings.find(b => b.slot === div.dataset.slot);
+      const small = div.querySelector("small");
+
+      if (booking) {
+        div.classList.add("busy");
+        small.innerText =
+          "Free at " + new Date(booking.endTime).toLocaleTimeString();
+      } else {
+        div.classList.remove("busy");
+        small.innerText = "";
+      }
+    });
+  }
+
+  setInterval(updateSlots, 1000);
+</script>
+
+</body>
+</html>
